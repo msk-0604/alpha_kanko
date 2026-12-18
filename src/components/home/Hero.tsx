@@ -30,7 +30,7 @@ export function Hero() {
               <span className={styles.heroHeadline}>まちの暮らしを支える。</span>
             </h1>
             <p className={styles.heroSub}>
-              大津市・草津市の水道工事店です。新築の設備工事から水漏れ修理・更新まで、住宅・法人・施設の現場に確かな技術で対応します。
+              新築の設備工事から修繕・更新まで。住宅・法人・施設の現場に、確かな技術で対応します。
             </p>
             <div className={styles.heroActions}>
               <Link href="/works" className={styles.primaryButton}>
