@@ -12,7 +12,8 @@ export function ServiceJsonLd({ name, description, url }: ServiceJsonLdProps) {
     description,
     url: `https://alphakanko.jp${url}`,
     provider: {
-      "@type": "LocalBusiness",
+      "@type": "Plumber",
+      "@id": "https://alphakanko.jp/#organization",
       name: "株式会社アルファ管工",
       telephone: "077-579-3507",
       address: {

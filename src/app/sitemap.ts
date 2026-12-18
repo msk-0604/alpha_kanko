@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllWorkSlugs } from "@/lib/works";
 import { getAllVoiceIds } from "@/data/voices";
 import { servicePages } from "@/data/services";
+import { areaPages } from "@/data/areas";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://alphakanko.jp";
@@ -51,6 +52,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.88,
   }));
 
+  const areaRoutes: MetadataRoute.Sitemap = areaPages.map((page) => ({
+    url: `${base}/${page.slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.9,
+  }));
+
   const voiceRoutes: MetadataRoute.Sitemap = getAllVoiceIds().map((id) => ({
     url: `${base}/voices/${id}`,
     lastModified: now,
@@ -65,7 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const merged = [...staticRoutes, ...serviceRoutes, ...voiceRoutes, ...workRoutes];
+  const merged = [...staticRoutes, ...serviceRoutes, ...areaRoutes, ...voiceRoutes, ...workRoutes];
   const seen = new Set<string>();
   return merged.filter((item) => {
     if (seen.has(item.url)) return false;

@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/area", destination: "/", permanent: true },
-      { source: "/area/:path*", destination: "/", permanent: true },
+      // 指定工事店になっている大津市・草津市のページだけ残し、それ以外の旧エリアページはトップへ
+      { source: "/area/:path((?!otsu$|kusatsu$).*)", destination: "/", permanent: true },
       { source: "/news", destination: "/", permanent: true },
       { source: "/news/:path*", destination: "/", permanent: true },
     ];

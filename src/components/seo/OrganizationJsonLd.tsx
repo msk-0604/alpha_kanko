@@ -1,9 +1,10 @@
 export function OrganizationJsonLd() {
   const data = {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
+    "@type": "Plumber",
     "@id": "https://alphakanko.jp/#organization",
     name: "株式会社アルファ管工",
+    alternateName: ["アルファ管工", "Alpha Kanko"],
     url: "https://alphakanko.jp",
     telephone: "077-579-3507",
     email: "honsha@alpha-kanko.co.jp",
@@ -31,12 +32,15 @@ export function OrganizationJsonLd() {
       "大阪府北部",
     ],
     description:
-      "滋賀県大津市の管工事・給排水衛生設備工事・配管工事・水道施設工事・漏水調査・水廻りリフォーム・修繕メンテナンス。大津市指定給水装置工事事業者・指定排水設備工事事業者。",
+      "滋賀県大津市坂本の水道工事店。水漏れ修理・排水つまり・管工事・給排水衛生設備工事・配管工事・漏水調査・水廻りリフォームに対応。大津市指定給水装置工事事業者・指定排水設備工事事業者（第192号）、大津市ガス指定工事店、草津市指定給水装置工事事業者・指定排水設備工事事業者。",
     knowsAbout: [
+      "水道工事",
+      "水道修理",
+      "水漏れ修理",
+      "排水つまり",
       "管工事",
       "配管工事",
       "給排水設備工事",
-      "水道工事",
       "排水設備工事",
       "漏水調査",
       "水廻りリフォーム",

@@ -6,11 +6,11 @@ import { getServiceBySlug } from "@/data/services";
 const page = getServiceBySlug("leak-repair");
 
 export const metadata: Metadata = {
-  title: "漏水修理・水漏れ修理｜滋賀｜株式会社アルファ管工",
+  title: "水漏れ修理・漏水修理｜大津市・草津市｜株式会社アルファ管工",
   description: page?.description,
   alternates: { canonical: "/leak-repair" },
   openGraph: {
-    title: "漏水修理・水漏れ修理｜滋賀｜株式会社アルファ管工",
+    title: "水漏れ修理・漏水修理｜大津市・草津市｜株式会社アルファ管工",
     description: page?.description,
     url: "/leak-repair",
   },

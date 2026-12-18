@@ -9,6 +9,8 @@ export function Footer() {
     { label: "漏水修理", href: "/leak-repair" },
     { label: "水廻りリフォーム", href: "/reform" },
     { label: "施工事例", href: "/works" },
+    { label: "大津市の水道工事", href: "/area/otsu" },
+    { label: "草津市の水道工事", href: "/area/kusatsu" },
   ];
 
   const serviceLinks = [

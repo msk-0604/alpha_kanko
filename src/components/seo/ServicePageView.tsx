@@ -5,9 +5,16 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { PageCta } from "@/components/seo/PageCta";
 import { ServiceJsonLd } from "@/components/seo/ServiceJsonLd";
 import type { ServicePage } from "@/data/services";
+import type { BreadcrumbItem } from "@/components/ui/Breadcrumb";
 import styles from "@/components/works/works.module.css";
 
-export function ServicePageView({ page }: { page: ServicePage }) {
+export function ServicePageView({
+  page,
+  parent = { label: "事業内容", href: "/business" },
+}: {
+  page: ServicePage;
+  parent?: BreadcrumbItem;
+}) {
   return (
     <>
       <ServiceJsonLd
@@ -21,7 +28,7 @@ export function ServicePageView({ page }: { page: ServicePage }) {
           <Breadcrumb
             items={[
               { label: "トップ", href: "/" },
-              { label: "事業内容", href: "/business" },
+              parent,
               { label: page.title },
             ]}
           />
