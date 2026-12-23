@@ -15,12 +15,20 @@ type FormState = {
   website: string;
 };
 
-/** 写真は3枚まで。送信サイズ（Vercelの上限 約4.5MB）に収まるよう、ブラウザ側で縮小してから送る */
+/** 写真・PDFは合わせて3つまで。送信サイズ（Vercelの上限 約4.5MB）に収まるよう、写真はブラウザ側で縮小してから送る */
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_EDGE = 1600;
 const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
 
+const isPdf = (file: File) =>
+  file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
 async function shrinkPhoto(file: File, index: number): Promise<File> {
+  if (isPdf(file)) {
+    return file.type === "application/pdf"
+      ? file
+      : new File([file], file.name, { type: "application/pdf" });
+  }
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -68,9 +76,15 @@ export function ContactForm() {
     setPhotoError("");
     const room = MAX_PHOTOS - photos.length;
     if (selected.length > room) {
-      setPhotoError(`写真は${MAX_PHOTOS}枚まで添付できます。`);
+      setPhotoError(`写真・PDFは合わせて${MAX_PHOTOS}つまで添付できます。`);
     }
-    const images = selected.slice(0, Math.max(room, 0)).filter((file) => file.type.startsWith("image/"));
+    const allowed = selected
+      .slice(0, Math.max(room, 0))
+      .filter((file) => file.type.startsWith("image/") || isPdf(file));
+    if (allowed.length < Math.min(selected.length, Math.max(room, 0))) {
+      setPhotoError("添付できるのは写真（画像）とPDFだけです。");
+    }
+    const images = allowed;
     if (images.length === 0) return;
 
     setIsPreparingPhotos(true);
@@ -82,7 +96,7 @@ export function ContactForm() {
     const next = [...photos, ...shrunk];
     const total = next.reduce((sum, file) => sum + file.size, 0);
     if (total > MAX_TOTAL_PHOTO_BYTES) {
-      setPhotoError("写真のサイズが大きすぎます。枚数を減らすか、別の写真をお選びください。");
+      setPhotoError("ファイルのサイズが大きすぎます（合計4MBまで）。数を減らすか、別のファイルをお選びください。");
       return;
     }
     setPhotos(next);
@@ -210,32 +224,35 @@ export function ContactForm() {
       </label>
 
       <div className={styles.photoField}>
-        <span className={styles.photoLabel}>写真（任意・3枚まで）</span>
+        <span className={styles.photoLabel}>写真・PDF（任意・3つまで）</span>
         <label className={styles.photoPick}>
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,application/pdf,.pdf"
             multiple
             className={styles.photoInput}
             onChange={onPhotoChange}
             disabled={photos.length >= MAX_PHOTOS || isPreparingPhotos}
           />
           <span className={styles.photoButton} aria-hidden="true">
-            ＋ 写真を選ぶ
+            ＋ ファイルを選ぶ
           </span>
           <span className={styles.photoCount}>
-            {photos.length > 0 ? `${photos.length}枚選択中` : "選択されていません"}
+            {photos.length > 0 ? `${photos.length}つ選択中` : "選択されていません"}
           </span>
         </label>
         <p className={styles.photoHint}>
-          水漏れの箇所や設備の様子がわかる写真があれば、お見積りの参考になります。
+          水漏れの箇所や設備の様子がわかる写真、図面・資料のPDFがあれば、お見積りの参考になります。
         </p>
-        {isPreparingPhotos ? <p className={styles.photoHint}>写真を準備しています...</p> : null}
+        {isPreparingPhotos ? <p className={styles.photoHint}>ファイルを準備しています...</p> : null}
         {photos.length > 0 ? (
           <ul className={styles.photoList}>
             {photos.map((photo, index) => (
               <li key={`${photo.name}-${index}`}>
-                <span>写真{index + 1}（{Math.max(1, Math.round(photo.size / 1024))}KB）</span>
+                <span>
+                  {isPdf(photo) ? `PDF：${photo.name}` : `写真${index + 1}`}（
+                  {Math.max(1, Math.round(photo.size / 1024))}KB）
+                </span>
                 <button type="button" className={styles.photoRemove} onClick={() => removePhoto(index)}>
                   削除
                 </button>

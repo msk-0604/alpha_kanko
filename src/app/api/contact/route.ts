@@ -19,7 +19,7 @@ const contactSchema = z.object({
   website: z.string().optional().default(""),
 });
 
-/** Vercelの関数は1リクエスト約4.5MBまで。フォーム側で縮小した写真を3枚まで受け付ける */
+/** Vercelの関数は1リクエスト約4.5MBまで。写真（フォーム側で縮小）とPDFを合わせて3つまで受け付ける */
 const MAX_PHOTOS = 3;
 const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -87,10 +87,10 @@ export async function POST(request: Request) {
   if (
     photos.length > MAX_PHOTOS ||
     totalPhotoBytes > MAX_TOTAL_PHOTO_BYTES ||
-    photos.some((photo) => !photo.type.startsWith("image/"))
+    photos.some((photo) => !photo.type.startsWith("image/") && photo.type !== "application/pdf")
   ) {
     return NextResponse.json(
-      { message: "添付できる写真は3枚まで、合計4MBまでです。" },
+      { message: "添付できるのは写真・PDFを合わせて3つまで、合計4MBまでです。" },
       { status: 400 },
     );
   }
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
     `住所：${data.company || "未入力"}`,
     `電話番号：${data.phone}`,
     `メールアドレス：${data.email}`,
-    `添付写真：${photos.length > 0 ? `${photos.length}枚（このメールに添付）` : "なし"}`,
+    `添付ファイル：${photos.length > 0 ? `${photos.length}つ（このメールに添付）` : "なし"}`,
     "",
     "お問い合わせ内容：",
     data.message,
@@ -139,7 +139,10 @@ export async function POST(request: Request) {
 
   const attachments = await Promise.all(
     photos.map(async (photo, index) => ({
-      filename: `photo-${index + 1}.${photo.type === "image/jpeg" ? "jpg" : photo.type.split("/")[1] || "jpg"}`,
+      filename:
+        photo.type === "application/pdf"
+          ? `document-${index + 1}.pdf`
+          : `photo-${index + 1}.${photo.type === "image/jpeg" ? "jpg" : photo.type.split("/")[1] || "jpg"}`,
       content: Buffer.from(await photo.arrayBuffer()),
     })),
   );
