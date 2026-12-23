@@ -19,8 +19,8 @@ const contactSchema = z.object({
   website: z.string().optional().default(""),
 });
 
-/** Vercelの関数は1リクエスト約4.5MBまで。写真（フォーム側で縮小）とPDFを合わせて3つまで受け付ける */
-const MAX_PHOTOS = 3;
+/** Vercelの関数は1リクエスト約4.5MBまで。写真（フォーム側で縮小）とPDFを合わせて5つまで受け付ける */
+const MAX_PHOTOS = 5;
 const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
 
 const resendApiKey = process.env.RESEND_API_KEY;
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     photos.some((photo) => !photo.type.startsWith("image/") && photo.type !== "application/pdf")
   ) {
     return NextResponse.json(
-      { message: "添付できるのは写真・PDFを合わせて3つまで、合計4MBまでです。" },
+      { message: "添付できるのは写真・PDFを合わせて5つまで、合計4MBまでです。" },
       { status: 400 },
     );
   }

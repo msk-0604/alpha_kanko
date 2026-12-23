@@ -15,8 +15,8 @@ type FormState = {
   website: string;
 };
 
-/** 写真・PDFは合わせて3つまで。送信サイズ（Vercelの上限 約4.5MB）に収まるよう、写真はブラウザ側で縮小してから送る */
-const MAX_PHOTOS = 3;
+/** 写真・PDFは合わせて5つまで。送信サイズ（Vercelの上限 約4.5MB）に収まるよう、写真はブラウザ側で縮小してから送る */
+const MAX_PHOTOS = 5;
 const MAX_PHOTO_EDGE = 1600;
 const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -224,7 +224,7 @@ export function ContactForm() {
       </label>
 
       <div className={styles.photoField}>
-        <span className={styles.photoLabel}>写真・PDF（任意・3つまで）</span>
+        <span className={styles.photoLabel}>写真・PDF（任意・5つまで）</span>
         <label className={styles.photoPick}>
           <input
             type="file"
