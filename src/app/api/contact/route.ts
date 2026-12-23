@@ -19,6 +19,10 @@ const contactSchema = z.object({
   website: z.string().optional().default(""),
 });
 
+/** Vercelの関数は1リクエスト約4.5MBまで。フォーム側で縮小した写真を3枚まで受け付ける */
+const MAX_PHOTOS = 3;
+const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
+
 const resendApiKey = process.env.RESEND_API_KEY;
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
 const contactToEmail =
@@ -59,11 +63,36 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: unknown;
+  let body: Record<string, unknown>;
+  let photos: File[];
   try {
-    body = await request.json();
+    const formData = await request.formData();
+    body = {
+      name: formData.get("name") ?? "",
+      company: formData.get("company") ?? "",
+      phone: formData.get("phone") ?? "",
+      email: formData.get("email") ?? "",
+      message: formData.get("message") ?? "",
+      privacy: formData.get("privacy") === "true",
+      website: formData.get("website") ?? "",
+    };
+    photos = formData
+      .getAll("photos")
+      .filter((value): value is File => value instanceof File && value.size > 0);
   } catch {
     return NextResponse.json({ message: "リクエストが不正です。" }, { status: 400 });
+  }
+
+  const totalPhotoBytes = photos.reduce((sum, photo) => sum + photo.size, 0);
+  if (
+    photos.length > MAX_PHOTOS ||
+    totalPhotoBytes > MAX_TOTAL_PHOTO_BYTES ||
+    photos.some((photo) => !photo.type.startsWith("image/"))
+  ) {
+    return NextResponse.json(
+      { message: "添付できる写真は3枚まで、合計4MBまでです。" },
+      { status: 400 },
+    );
   }
 
   const parsed = contactSchema.safeParse(body);
@@ -96,6 +125,7 @@ export async function POST(request: Request) {
     `住所：${data.company || "未入力"}`,
     `電話番号：${data.phone}`,
     `メールアドレス：${data.email}`,
+    `添付写真：${photos.length > 0 ? `${photos.length}枚（このメールに添付）` : "なし"}`,
     "",
     "お問い合わせ内容：",
     data.message,
@@ -107,6 +137,13 @@ export async function POST(request: Request) {
     <pre style="font-family:inherit;white-space:pre-wrap;line-height:1.7;">${escapeHtml(text)}</pre>
   `;
 
+  const attachments = await Promise.all(
+    photos.map(async (photo, index) => ({
+      filename: `photo-${index + 1}.${photo.type === "image/jpeg" ? "jpg" : photo.type.split("/")[1] || "jpg"}`,
+      content: Buffer.from(await photo.arrayBuffer()),
+    })),
+  );
+
   try {
     const result = await resend.emails.send({
       from: contactFromEmail,
@@ -115,6 +152,7 @@ export async function POST(request: Request) {
       subject,
       html,
       text,
+      ...(attachments.length > 0 ? { attachments } : {}),
     });
 
     if (result.error) {

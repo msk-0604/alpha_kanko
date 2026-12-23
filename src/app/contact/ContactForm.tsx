@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import styles from "./page.module.css";
@@ -14,6 +14,31 @@ type FormState = {
   privacy: boolean;
   website: string;
 };
+
+/** 写真は3枚まで。送信サイズ（Vercelの上限 約4.5MB）に収まるよう、ブラウザ側で縮小してから送る */
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_EDGE = 1600;
+const MAX_TOTAL_PHOTO_BYTES = 4 * 1024 * 1024;
+
+async function shrinkPhoto(file: File, index: number): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    if (!blob) return file;
+    return new File([blob], `photo-${index + 1}.jpg`, { type: "image/jpeg" });
+  } catch {
+    // 縮小できない形式（一部のHEICなど）はそのまま送る
+    return file;
+  }
+}
 
 const initialState: FormState = {
   name: "",
@@ -30,7 +55,43 @@ export function ContactForm() {
   const [form, setForm] = useState<FormState>(initialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [isPreparingPhotos, setIsPreparingPhotos] = useState(false);
   const lastSubmitAt = useRef(0);
+
+  const onPhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (selected.length === 0) return;
+
+    setPhotoError("");
+    const room = MAX_PHOTOS - photos.length;
+    if (selected.length > room) {
+      setPhotoError(`写真は${MAX_PHOTOS}枚まで添付できます。`);
+    }
+    const images = selected.slice(0, Math.max(room, 0)).filter((file) => file.type.startsWith("image/"));
+    if (images.length === 0) return;
+
+    setIsPreparingPhotos(true);
+    const shrunk = await Promise.all(
+      images.map((file, i) => shrinkPhoto(file, photos.length + i)),
+    );
+    setIsPreparingPhotos(false);
+
+    const next = [...photos, ...shrunk];
+    const total = next.reduce((sum, file) => sum + file.size, 0);
+    if (total > MAX_TOTAL_PHOTO_BYTES) {
+      setPhotoError("写真のサイズが大きすぎます。枚数を減らすか、別の写真をお選びください。");
+      return;
+    }
+    setPhotos(next);
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPhotoError("");
+  };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,10 +108,15 @@ export function ContactForm() {
     setResult(null);
 
     try {
+      const body = new FormData();
+      for (const [key, value] of Object.entries(form)) {
+        body.append(key, String(value));
+      }
+      photos.forEach((photo) => body.append("photos", photo, photo.name));
+
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body,
       });
       const data = (await response.json()) as { message: string };
 
@@ -143,6 +209,47 @@ export function ContactForm() {
         />
       </label>
 
+      <div className={styles.photoField}>
+        <span className={styles.photoLabel}>写真（任意・3枚まで）</span>
+        <label className={styles.photoPick}>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className={styles.photoInput}
+            onChange={onPhotoChange}
+            disabled={photos.length >= MAX_PHOTOS || isPreparingPhotos}
+          />
+          <span className={styles.photoButton} aria-hidden="true">
+            ＋ 写真を選ぶ
+          </span>
+          <span className={styles.photoCount}>
+            {photos.length > 0 ? `${photos.length}枚選択中` : "選択されていません"}
+          </span>
+        </label>
+        <p className={styles.photoHint}>
+          水漏れの箇所や設備の様子がわかる写真があれば、お見積りの参考になります。
+        </p>
+        {isPreparingPhotos ? <p className={styles.photoHint}>写真を準備しています...</p> : null}
+        {photos.length > 0 ? (
+          <ul className={styles.photoList}>
+            {photos.map((photo, index) => (
+              <li key={`${photo.name}-${index}`}>
+                <span>写真{index + 1}（{Math.max(1, Math.round(photo.size / 1024))}KB）</span>
+                <button type="button" className={styles.photoRemove} onClick={() => removePhoto(index)}>
+                  削除
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {photoError ? (
+          <p className={styles.errorMessage} role="status">
+            {photoError}
+          </p>
+        ) : null}
+      </div>
+
       <label className={styles.privacy}>
         <input
           type="checkbox"
@@ -156,7 +263,7 @@ export function ContactForm() {
         </span>
       </label>
 
-      <button type="submit" disabled={isSubmitting}>
+      <button type="submit" disabled={isSubmitting || isPreparingPhotos}>
         {isSubmitting ? "送信しています..." : "お問い合わせを送信"}
       </button>
 
